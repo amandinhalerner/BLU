@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blu CS Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f4f3ef;
+    --surface: #ffffff;
+    --surface2: #eeede9;
+    --border: rgba(0,0,0,0.08);
+    --border-strong: rgba(0,0,0,0.15);
+    --text: #1a1917;
+    --text2: #6b6860;
+    --text3: #9e9c96;
+    --green: #2d6a4f;
+    --green-bg: #d8f3dc;
+    --orange: #b5461a;
+    --orange-bg: #fde8db;
+    --red: #922b21;
+    --red-bg: #fde8e8;
+    --blue: #1a4f8a;
+    --blue-bg: #dbeafe;
+    --purple: #5b3fa0;
+    --purple-bg: #ede9fe;
+    --accent: #1a1917;
+
+    --c-green:  #3d9970;
+    --c-orange: #e07b39;
+    --c-red:    #c44f6a;
+    --c-blue:   #3266ad;
+    --c-purple: #9b6bb5;
+    --c-gray:   #73726c;
+    --c-teal:   #3aa6b9;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 1rem; }
+  .logo {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -.5px;
+  }
+  .logo span { color: #a0e0c0; }
+  .header-period {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    background: rgba(255,255,255,.12);
+    padding: 4px 10px;
+    border-radius: 20px;
+    color: rgba(255,255,255,.8);
+  }
+  .last-update {
+    font-size: 11px;
+    color: rgba(255,255,255,.5);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; min-height: calc(100vh - 56px); }
+
+  /* ── SIDEBAR ── */
+  nav {
+    width: 200px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    position: sticky;
+    top: 56px;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .nav-section {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: .5rem 1.25rem .25rem;
+    margin-top: .75rem;
+  }
+  .nav-section:first-child { margin-top: 0; }
+  nav button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: .55rem 1.25rem;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    color: var(--text2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all .15s;
+  }
+  nav button:hover { color: var(--text); background: var(--surface2); }
+  nav button.on {
+    color: var(--text);
+    font-weight: 500;
+    border-left-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  /* ── CONTENT ── */
+  main {
+    flex: 1;
+    padding: 2rem;
+    overflow-x: hidden;
+    max-width: 960px;
+  }
+
+  .panel { display: none; }
+  .panel.on { display: block; }
+
+  /* ── SECTION TITLES ── */
+  .page-title {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.5px;
+    margin-bottom: 4px;
+  }
+  .page-sub {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 1.75rem;
+  }
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin: 2rem 0 .75rem;
+  }
+  .chart-title {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+  .chart-sub {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: .75rem;
+    line-height: 1.5;
+  }
+
+  /* ── KPI CARDS ── */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .85rem 1rem;
+  }
+  .kpi-l { font-size: 11px; color: var(--text2); margin-bottom: 4px; line-height: 1.4; }
+  .kpi-v { font-size: 22px; font-weight: 600; letter-spacing: -.5px; }
+  .kpi-s { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .kpi-v.g { color: var(--green); }
+  .kpi-v.o { color: var(--orange); }
+  .kpi-v.r { color: var(--red); }
+  .kpi-v.b { color: var(--blue); }
+  .kpi-v.p { color: var(--purple); }
+
+  /* ── CHART WRAPPER ── */
+  .cw {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .chart-inner { position: relative; width: 100%; }
+
+  /* ── LEGEND ── */
+  .leg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .leg span { display: flex; align-items: center; gap: 5px; }
+  .lsq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── TABLES ── */
+  .tbl-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { border-bottom: 1.5px solid var(--border-strong); background: var(--surface2); }
+  th {
+    text-align: right;
+    padding: 10px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    white-space: nowrap;
+    font-family: 'DM Mono', monospace;
+  }
+  th.l { text-align: left; }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+  td.mes { text-align: left; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 13px; }
+  td.tot { font-weight: 600; }
+  tfoot td {
+    border-top: 1.5px solid var(--border-strong);
+    border-bottom: none;
+    font-weight: 600;
+    background: var(--surface2);
+  }
+  tr:last-child td { border-bottom: none; }
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .pg { background: var(--green-bg); color: var(--green); }
+  .po { background: var(--orange-bg); color: var(--orange); }
+  .pb { background: var(--blue-bg); color: var(--blue); }
+  .pr { background: var(--red-bg); color: var(--red); }
+  .pp { background: var(--purple-bg); color: var(--purple); }
+  td.tg { color: var(--green); font-weight: 500; }
+  td.to { color: var(--orange); font-weight: 500; }
+  td.tr2 { color: var(--red); font-weight: 500; }
+
+  /* ── ATENDENTE SUB-NAV ── */
+  .sub-nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .sub-nav button {
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border-strong);
+    background: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .15s;
+  }
+  .sub-nav button.on {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .sel-wrap { margin-bottom: 1rem; }
+  .sel-wrap select {
+    font-size: 13px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ── LEGENDA BOX ── */
+  .legend-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .85rem 1rem;
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.9;
+    margin-top: 1rem;
+  }
+  .legend-box strong { color: var(--text); }
+
+  hr.div { border: none; border-top: 1px solid var(--border); margin: 1.75rem 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">Blu <span>CS</span></div>
+    <div class="header-period" id="period-badge">Fev/26 – Mai/26</div>
+  </div>
+  <div class="last-update">Atualizado: Mai/2026</div>
+</header>
+
+<div class="layout">
+  <nav>
+    <div class="nav-section">Visão Geral</div>
+    <button class="on" onclick="show('tabelas')">Tabelas numéricas</button>
+    <button onclick="show('visao')">Gráficos gerais</button>
+
+    <div class="nav-section">Canais</div>
+    <button onclick="show('esforco')">Esforço de trabalho</button>
+    <button onclick="show('unicos')">Contatos únicos</button>
+    <button onclick="show('bot')">Bot IA</button>
+    <button onclick="show('humano')">Atendimento humano</button>
+
+    <div class="nav-section">Equipe</div>
+    <button onclick="show('atendente')">Por atendente</button>
+  </nav>
+
+  <main>
+
+    <!-- ══ TABELAS ══ -->
+    <div id="p-tabelas" class="panel on">
+      <p class="page-title">Tabelas numéricas</p>
+      <p class="page-sub">Números base que alimentam todos os gráficos do dashboard · validados contra o Botmaker</p>
+
+      <p class="section-title">Tabela 1 — Esforço de trabalho</p>
+      <p class="chart-sub">Conta o transbordo duas vezes — bot trabalhou E humano trabalhou na mesma sessão. Mede carga operacional real de cada equipe.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="l">Mês</th><th>Bot resolve</th><th>Bot transborда</th><th>Humano total</th><th>Soma esforço</th>
+          </tr></thead>
+          <tbody id="tbl1-body"></tbody>
+          <tfoot><tr id="tbl1-foot"></tr></tfoot>
+        </table>
+      </div>
+
+      <p class="section-title">Tabela 2 — Contatos únicos reais</p>
+      <p class="chart-sub">Cada cliente conta uma única vez. Transbordo = mesmo ID nos dois arquivos. "Transb. sem fila" = bot marcou transbordo mas não gerou sessão humana.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="l">Mês</th><th>Bot resolve sozinho</th><th>Transbordo conf.</th><th>Transb. sem fila</th><th>Só humano</th><th>Total único</th>
+          </tr></thead>
+          <tbody id="tbl2-body"></tbody>
+          <tfoot><tr id="tbl2-foot"></tr></tfoot>
+        </table>
+      </div>
+
+      <p class="section-title">Tabela 3 — Qualidade do atendimento humano</p>
+      <p class="chart-sub">TMR = Tempo Médio de Resposta (mediana). Espera = tempo até o operador assumir. Duração = tempo total da conversa.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="l">Mês</th><th>Sessões</th><th>TMR mediano</th><th>Espera op.</th><th>Duração conv.</th><th>Atend. realizado</th><th>Parou de resp.</th><th>Sem finalização</th>
+          </tr></thead>
+          <tbody id="tbl3-body"></tbody>
+        </table>
+      </div>
+
+      <p class="section-title">Tabela 4 — Bot IA por mês</p>
+      <p class="chart-sub">Taxa de resolução = % das sessões encerradas pelo bot sem humano. noTypification = sessões sem registro de desfecho.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="l">Mês</th><th>Sessões bot</th><th>Resolve</th><th>Taxa res.</th><th>Transborда</th><th>Parou resp.</th><th>noTypification</th><th>IASupEnc.</th>
+          </tr></thead>
+          <tbody id="tbl4-body"></tbody>
+          <tfoot><tr id="tbl4-foot"></tr></tfoot>
+        </table>
+      </div>
+
+      <div class="legend-box">
+        <strong>Legenda</strong><br>
+        <span class="pill pg">Verde</span> Bot resolveu sozinho &nbsp;·&nbsp;
+        <span class="pill po">Laranja</span> Transbordo bot→humano &nbsp;·&nbsp;
+        <span class="pill pr">Vermelho</span> Transb. sem fila humana &nbsp;·&nbsp;
+        <span class="pill pb">Azul</span> Só humano (direto)<br>
+        Células em <span style="color:var(--green);font-weight:600">verde</span> = melhor resultado · <span style="color:var(--orange);font-weight:600">laranja</span> = atenção · <span style="color:var(--red);font-weight:600">vermelho</span> = crítico
+      </div>
+    </div>
+
+    <!-- ══ VISÃO GERAL ══ -->
+    <div id="p-visao" class="panel">
+      <p class="page-title">Visão geral</p>
+      <p class="page-sub">Composição e proporção de todos os contatos · Bot IA + atendimento humano</p>
+      <div class="kpis" id="vg-kpis"></div>
+      <div class="cw">
+        <p class="chart-title">Contatos únicos por mês — composição</p>
+        <p class="chart-sub">Cada cliente conta uma vez. O bot absorveu o crescimento sem sobrecarregar o time.</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-green)"></span>Bot resolve sozinho</span>
+          <span><span class="lsq" style="background:var(--c-orange)"></span>Transbordo confirmado</span>
+          <span><span class="lsq" style="background:var(--c-red)"></span>Transb. sem fila</span>
+          <span><span class="lsq" style="background:var(--c-blue)"></span>Só humano</span>
+        </div>
+        <div class="chart-inner" style="height:260px;"><canvas id="vg1"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">Proporção de cada categoria (%)</p>
+        <p class="chart-sub">A fatia verde cresce mês a mês — bot assumindo mais responsabilidade.</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-green)"></span>Bot resolve</span>
+          <span><span class="lsq" style="background:var(--c-orange)"></span>Transbordo</span>
+          <span><span class="lsq" style="background:var(--c-red)"></span>Transb. sem fila</span>
+          <span><span class="lsq" style="background:var(--c-blue)"></span>Só humano</span>
+        </div>
+        <div class="chart-inner" style="height:240px;"><canvas id="vg2"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ ESFORÇO ══ -->
+    <div id="p-esforco" class="panel">
+      <p class="page-title">Esforço de trabalho</p>
+      <p class="page-sub">Carga operacional real de cada equipe — transbordo conta duas vezes</p>
+      <div class="kpis" id="esf-kpis"></div>
+      <div class="cw">
+        <p class="chart-title">Sessões trabalhadas por mês</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-green)"></span>Bot resolve</span>
+          <span><span class="lsq" style="background:var(--c-orange)"></span>Bot transborда</span>
+          <span><span class="lsq" style="background:var(--c-blue)"></span>Humano (Op_falou=1)</span>
+        </div>
+        <div class="chart-inner" style="height:260px;"><canvas id="es1"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">Evolução por categoria — linhas</p>
+        <p class="chart-sub">Bot resolve cresce. Transbordo e humano tendem a cair. Sinal de maturação.</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-green)"></span>Bot resolve</span>
+          <span><span class="lsq" style="background:var(--c-orange)"></span>Bot transborда</span>
+          <span><span class="lsq" style="background:var(--c-blue)"></span>Humano</span>
+        </div>
+        <div class="chart-inner" style="height:240px;"><canvas id="es2"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ ÚNICOS ══ -->
+    <div id="p-unicos" class="panel">
+      <p class="page-title">Contatos únicos reais</p>
+      <p class="page-sub">Sem dupla contagem — cada cliente conta uma vez</p>
+      <div class="cw">
+        <p class="chart-title">Contatos únicos — barras empilhadas</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-green)"></span>Bot resolve</span>
+          <span><span class="lsq" style="background:var(--c-orange)"></span>Transbordo conf.</span>
+          <span><span class="lsq" style="background:var(--c-red)"></span>Transb. sem fila</span>
+          <span><span class="lsq" style="background:var(--c-blue)"></span>Só humano</span>
+        </div>
+        <div class="chart-inner" style="height:260px;"><canvas id="un1"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">Taxa de resolução autônoma do bot (%)</p>
+        <p class="chart-sub">% dos contatos únicos resolvidos pelo bot sem precisar de humano.</p>
+        <div class="chart-inner" style="height:220px;"><canvas id="un2"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">Transbordo sem fila humana — tendência</p>
+        <p class="chart-sub">Bot em calibração: número deve cair ao longo dos meses.</p>
+        <div class="chart-inner" style="height:200px;"><canvas id="un3"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ BOT ══ -->
+    <div id="p-bot" class="panel">
+      <p class="page-title">Bot IA</p>
+      <p class="page-sub">Desempenho e qualidade do atendimento automatizado</p>
+      <div class="kpis" id="bot-kpis"></div>
+      <div class="cw">
+        <p class="chart-title">Taxa de resolução bot por mês (%)</p>
+        <p class="chart-sub">% das sessões do bot encerradas sem precisar de operador humano.</p>
+        <div class="chart-inner" style="height:230px;"><canvas id="bt1"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">noTypification vs IASuporteEncerramento (%)</p>
+        <p class="chart-sub">⚠ noTypification alto = bot resolve mas não registra. Requer ajuste técnico no encerramento.</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-orange)"></span>noTypification (%)</span>
+          <span><span class="lsq" style="background:var(--c-green)"></span>IASuporteEncerramento (%)</span>
+        </div>
+        <div class="chart-inner" style="height:220px;"><canvas id="bt2"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">Parou de responder — bot por mês (%)</p>
+        <p class="chart-sub">Clientes que abandonaram a conversa com o bot. Deve cair com o amadurecimento.</p>
+        <div class="chart-inner" style="height:200px;"><canvas id="bt3"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ HUMANO ══ -->
+    <div id="p-humano" class="panel">
+      <p class="page-title">Atendimento humano</p>
+      <p class="page-sub">Qualidade, volume e tempo de resposta do time de atendentes</p>
+      <div class="kpis" id="hum-kpis"></div>
+      <div class="cw">
+        <p class="chart-title">Volume de sessões humanas por mês</p>
+        <div class="chart-inner" style="height:220px;"><canvas id="hm1"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">TMR mediano e espera por operador (segundos)</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-blue)"></span>TMR mediano (s)</span>
+          <span><span class="lsq" style="background:var(--c-orange)"></span>Espera por operador (s)</span>
+        </div>
+        <div class="chart-inner" style="height:220px;"><canvas id="hm2"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">Tipificações do atendimento humano (%)</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-blue)"></span>Atendimento realizado</span>
+          <span><span class="lsq" style="background:var(--c-gray)"></span>Sem finalização</span>
+          <span><span class="lsq" style="background:var(--c-orange)"></span>Parou de responder</span>
+        </div>
+        <div class="chart-inner" style="height:220px;"><canvas id="hm3"></canvas></div>
+      </div>
+      <div class="cw">
+        <p class="chart-title">Parou de responder — humano vs bot (%)</p>
+        <p class="chart-sub">Humano tende a abandonar mais que o bot. Acompanhe a convergência.</p>
+        <div class="leg">
+          <span><span class="lsq" style="background:var(--c-blue)"></span>Humano</span>
+          <span><span class="lsq" style="background:var(--c-purple)"></span>Bot IA</span>
+        </div>
+        <div class="chart-inner" style="height:210px;"><canvas id="hm4"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ ATENDENTE ══ -->
+    <div id="p-atendente" class="panel">
+      <p class="page-title">Por atendente</p>
+      <p class="page-sub">Métricas individuais e comparativas · Fev/26 a Mai/26</p>
+      <div class="sub-nav">
+        <button class="on" id="btn-comp" onclick="showOp('comp')">Comparativo</button>
+        <button id="btn-ind"  onclick="showOp('ind')">Individual</button>
+        <button id="btn-orig" onclick="showOp('orig')">Origem das sessões</button>
+      </div>
+
+      <div id="op-comp" class="panel on">
+        <div class="kpis" id="comp-kpis"></div>
+        <div class="cw"><p class="chart-title">Volume de sessões</p><div class="chart-inner" style="height:210px;"><canvas id="oc1"></canvas></div></div>
+        <div class="cw"><p class="chart-title">TMR mediano (s) — menor é melhor</p><div class="chart-inner" style="height:210px;"><canvas id="oc2"></canvas></div></div>
+        <div class="cw"><p class="chart-title">Espera por operador mediana (s)</p><div class="chart-inner" style="height:210px;"><canvas id="oc3"></canvas></div></div>
+        <div class="cw"><p class="chart-title">Duração mediana da conversa (min)</p><div class="chart-inner" style="height:210px;"><canvas id="oc4"></canvas></div></div>
+        <div class="cw">
+          <p class="chart-title">Tipificações (%)</p>
+          <div class="leg">
+            <span><span class="lsq" style="background:var(--c-blue)"></span>Atend. realizado</span>
+            <span><span class="lsq" style="background:var(--c-gray)"></span>Sem finalização</span>
+            <span><span class="lsq" style="background:var(--c-orange)"></span>Parou de responder</span>
+          </div>
+          <div class="chart-inner" style="height:240px;"><canvas id="oc5"></canvas></div>
+        </div>
+        <div class="cw">
+          <p class="chart-title">Sessões mensais por atendente</p>
+          <div class="chart-inner" style="height:250px;"><canvas id="oc6"></canvas></div>
+        </div>
+      </div>
+
+      <div id="op-ind" class="panel">
+        <div class="sel-wrap">
+          <select id="op-sel" onchange="renderInd()"></select>
+        </div>
+        <div id="ind-content"></div>
+      </div>
+
+      <div id="op-orig" class="panel">
+        <div class="cw">
+          <p class="chart-title">Origem das sessões por atendente (%)</p>
+          <p class="chart-sub">Proporção entre transbordos do bot e clientes que chegaram direto ao humano.</p>
+          <div class="leg">
+            <span><span class="lsq" style="background:var(--c-purple)"></span>Veio do bot (transbordo)</span>
+            <span><span class="lsq" style="background:var(--c-blue)"></span>Chegou direto (só humano)</span>
+          </div>
+          <div class="chart-inner" style="height:240px;"><canvas id="og1"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// DADOS — ATUALIZE AQUI A CADA MÊS
+// ══════════════════════════════════════════════════════════════════
+const PERIODO = 'Fev/26 – Mai/26';
+const ULTIMA_ATUALIZACAO = 'Mai/2026';
+
+const MES = ['Fev/26','Mar/26','Abr/26','Mai/26'];
+
+// Tabela 1 — Esforço de trabalho
+const BOT_RES  = [882,  1984, 2316, 1928];
+const BOT_TR   = [1807, 2022, 1529, 1395];
+const HUM_OP1  = [3462, 4103, 3282, 3449];
+
+// Tabela 2 — Contatos únicos reais
+const U_RES   = [882,  1984, 2316, 1928];
+const U_TRANSB= [1510, 1942, 1433, 1340];
+const U_FANT  = [297,  80,   96,   55];
+const U_HUM   = [1952, 2161, 1849, 2109];
+
+// Tabela 3 — Humano qualidade
+const HUM_SESS = [3462, 4103, 3282, 3449];
+const TMR_M    = [97,   105,  104,  82];
+const ESP_M    = [74,   77,   76,   56];
+const DUR_M    = [25.3, 24.4, 22.6, 21.5];
+const AR_M     = [45.5, 44.2, 43.2, 47.5];
+const PR_M     = [11.7, 11.8, 13.7, 11.3];
+const SF_M     = [17.5, 18.5, 18.8, 19.3];
+
+// Tabela 4 — Bot IA
+const BOT_SESS = [2689, 4006, 3845, 3323];
+const BOT_TAXA = [32.8, 49.5, 60.2, 58.0];
+const PR_BOT   = [15.2, 12.6, 10.4, 8.9];
+const NOTIP    = [33.5, 42.2, 56.2, 54.9];
+const IAENC    = [1.8,  0.5,  2.1,  1.2];
+
+// Atendentes
+const OP_FULL = ['Edayne Ferreira','Luana Costa','Marcela Gomes','Vanessa Felix','Cintia Castro','Daiane Motta','Lidiane Oliveira'];
+const OPS     = ['Edayne','Luana','Marcela','Vanessa','Cintia','Daiane','Lidiane'];
+const COLS    = ['#3266ad','#9b6bb5','#5a9e6f','#e07b39','#73726c','#c44f6a','#3aa6b9'];
+
+const DATA = {
+  'Edayne Ferreira':  {s:2370,tmr:91, esp:85, dur:16.8,ar:60.0,pr:17.0,sf:3.8, tr:374,transb:34.8,sh:65.2,mes:[532,831,550,457],tmrM:[77,96,97,88], arM:[60.9,57.8,60.4,62.8],prM:[14.7,17.4,18.0,17.9]},
+  'Luana Costa':      {s:2438,tmr:78, esp:61, dur:23.7,ar:39.6,pr:7.3, sf:21.7,tr:679,transb:54.2,sh:45.8,mes:[515,661,593,669],tmrM:[93,96,74,57],  arM:[34.8,38.7,39.1,44.5],prM:[6.0,5.0,10.6,7.6]},
+  'Marcela Gomes':    {s:2173,tmr:66, esp:42, dur:20.0,ar:48.4,pr:14.7,sf:18.2,tr:401,transb:36.0,sh:64.0,mes:[540,758,268,607],tmrM:[58,74,67,69],  arM:[48.7,49.6,44.0,48.6],prM:[18.3,13.7,12.3,13.8]},
+  'Vanessa Felix':    {s:2020,tmr:104,esp:105,dur:27.3,ar:33.6,pr:5.6, sf:32.2,tr:534,transb:53.8,sh:46.2,mes:[421,608,560,431],tmrM:[90,114,117,94],arM:[36.1,32.2,32.0,35.0],prM:[7.4,7.2,3.6,4.4]},
+  'Cintia Castro':    {s:2133,tmr:116,esp:61, dur:25.1,ar:45.7,pr:6.8, sf:24.9,tr:439,transb:35.8,sh:64.2,mes:[507,583,489,554],tmrM:[127,120,118,98],arM:[46.2,44.8,43.6,48.0],prM:[5.1,6.9,7.4,7.8]},
+  'Daiane Motta':     {s:1869,tmr:106,esp:71, dur:25.4,ar:44.0,pr:10.4,sf:18.5,tr:396,transb:36.5,sh:63.5,mes:[419,354,540,556],tmrM:[98,97,128,101],arM:[48.0,39.5,43.9,43.9],prM:[7.6,7.6,13.7,11.2]},
+  'Lidiane Oliveira': {s:1689,tmr:156,esp:118,dur:32.2,ar:38.2,pr:22.2,sf:13.5,tr:439,transb:53.2,sh:46.8,mes:[391,554,478,266],tmrM:[162,204,152,100],arM:[35.3,36.8,36.0,49.2],prM:[19.9,17.1,30.5,21.1]},
+};
+// ══════════════════════════════════════════════════════════════════
+// FIM DOS DADOS
+// ══════════════════════════════════════════════════════════════════
+
+// helpers
+const fmtN = v => (+v).toLocaleString('pt-BR');
+const U_TOT = U_RES.map((v,i)=>v+U_TRANSB[i]+U_FANT[i]+U_HUM[i]);
+const pct_res = U_RES.map((v,i)=>+(v/U_TOT[i]*100).toFixed(1));
+const pct_tr  = U_TRANSB.map((v,i)=>+(v/U_TOT[i]*100).toFixed(1));
+const pct_fa  = U_FANT.map((v,i)=>+(v/U_TOT[i]*100).toFixed(1));
+const pct_hu  = U_HUM.map((v,i)=>+(v/U_TOT[i]*100).toFixed(1));
+const def = {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+
+// patch header
+document.getElementById('period-badge').textContent = PERIODO;
+document.querySelector('.last-update').textContent = 'Atualizado: ' + ULTIMA_ATUALIZACAO;
+
+// ── TABELAS ────────────────────────────────────────────────────────────
+function buildTables(){
+  // T1
+  let b1='', totBot=0,totTr=0,totHum=0;
+  MES.forEach((m,i)=>{
+    const esf=BOT_RES[i]+BOT_TR[i]+HUM_OP1[i];
+    totBot+=BOT_RES[i];totTr+=BOT_TR[i];totHum+=HUM_OP1[i];
+    b1+=`<tr><td class="mes">${m}</td><td><span class="pill pg">${fmtN(BOT_RES[i])}</span></td><td><span class="pill po">${fmtN(BOT_TR[i])}</span></td><td><span class="pill pb">${fmtN(HUM_OP1[i])}</span></td><td class="tot">${fmtN(esf)}</td></tr>`;
+  });
+  document.getElementById('tbl1-body').innerHTML=b1;
+  document.getElementById('tbl1-foot').innerHTML=`<td class="mes">Total</td><td>${fmtN(totBot)}</td><td>${fmtN(totTr)}</td><td>${fmtN(totHum)}</td><td>${fmtN(totBot+totTr+totHum)}</td>`;
+
+  // T2
+  let b2='', t2res=0,t2tr=0,t2fa=0,t2hu=0;
+  MES.forEach((m,i)=>{
+    t2res+=U_RES[i];t2tr+=U_TRANSB[i];t2fa+=U_FANT[i];t2hu+=U_HUM[i];
+    b2+=`<tr><td class="mes">${m}</td><td><span class="pill pg">${fmtN(U_RES[i])}</span></td><td><span class="pill po">${fmtN(U_TRANSB[i])}</span></td><td><span class="pill pr">${fmtN(U_FANT[i])}</span></td><td><span class="pill pb">${fmtN(U_HUM[i])}</span></td><td class="tot">${fmtN(U_TOT[i])}</td></tr>`;
+  });
+  document.getElementById('tbl2-body').innerHTML=b2;
+  document.getElementById('tbl2-foot').innerHTML=`<td class="mes">Total</td><td>${fmtN(t2res)}</td><td>${fmtN(t2tr)}</td><td>${fmtN(t2fa)}</td><td>${fmtN(t2hu)}</td><td>${fmtN(t2res+t2tr+t2fa+t2hu)}</td>`;
+
+  // T3
+  const bestTMR=Math.min(...TMR_M), bestESP=Math.min(...ESP_M), bestAR=Math.max(...AR_M), worstPR=Math.max(...PR_M);
+  let b3='';
+  MES.forEach((m,i)=>{
+    b3+=`<tr>
+      <td class="mes">${m}</td>
+      <td>${fmtN(HUM_SESS[i])}</td>
+      <td class="${TMR_M[i]===bestTMR?'tg':TMR_M[i]>100?'to':''}">${TMR_M[i]}s</td>
+      <td class="${ESP_M[i]===bestESP?'tg':ESP_M[i]>76?'to':''}">${ESP_M[i]}s</td>
+      <td class="${DUR_M[i]===Math.min(...DUR_M)?'tg':''}">${DUR_M[i]}min</td>
+      <td class="${AR_M[i]===bestAR?'tg':''}">${AR_M[i]}%</td>
+      <td class="${PR_M[i]===worstPR?'tr2':PR_M[i]>12?'to':''}">${PR_M[i]}%</td>
+      <td>${SF_M[i]}%</td>
+    </tr>`;
+  });
+  document.getElementById('tbl3-body').innerHTML=b3;
+
+  // T4
+  const bestTaxa=Math.max(...BOT_TAXA), worstNotip=Math.max(...NOTIP);
+  let b4='', t4sess=0,t4res=0,t4tr=0;
+  MES.forEach((m,i)=>{
+    t4sess+=BOT_SESS[i];t4res+=BOT_RES[i];t4tr+=BOT_TR[i];
+    b4+=`<tr>
+      <td class="mes">${m}</td>
+      <td>${fmtN(BOT_SESS[i])}</td>
+      <td>${fmtN(BOT_RES[i])}</td>
+      <td class="${BOT_TAXA[i]===bestTaxa?'tg':''}">${BOT_TAXA[i]}%</td>
+      <td>${fmtN(BOT_TR[i])}</td>
+      <td class="${PR_BOT[i]===Math.min(...PR_BOT)?'tg':''}">${PR_BOT[i]}%</td>
+      <td class="${NOTIP[i]===worstNotip?'tr2':NOTIP[i]>45?'to':''}">${NOTIP[i]}%</td>
+      <td>${IAENC[i]}%</td>
+    </tr>`;
+  });
+  document.getElementById('tbl4-body').innerHTML=b4;
+  const totBotTaxa=(t4res/t4sess*100).toFixed(1);
+  document.getElementById('tbl4-foot').innerHTML=`<td class="mes">Total/Média</td><td>${fmtN(t4sess)}</td><td>${fmtN(t4res)}</td><td>${totBotTaxa}%</td><td>${fmtN(t4tr)}</td><td>—</td><td>—</td><td>—</td>`;
+}
+buildTables();
+
+// ── GRÁFICOS ────────────────────────────────────────────────────────────
+// Visão geral
+new Chart(document.getElementById('vg1'),{type:'bar',data:{labels:MES,datasets:[{label:'Bot resolve',data:U_RES,backgroundColor:'#3d9970',borderRadius:2},{label:'Transbordo',data:U_TRANSB,backgroundColor:'#e07b39',borderRadius:2},{label:'Transb.sem',data:U_FANT,backgroundColor:'#c44f6a',borderRadius:2},{label:'Só humano',data:U_HUM,backgroundColor:'#3266ad',borderRadius:2}]},options:{...def,scales:{x:{stacked:true,ticks:{autoSkip:false}},y:{stacked:true,ticks:{callback:v=>fmtN(v)}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmtN(ctx.parsed.y)}}}}});
+new Chart(document.getElementById('vg2'),{type:'bar',data:{labels:MES,datasets:[{label:'Bot resolve(%)',data:pct_res,backgroundColor:'#3d9970',borderRadius:2},{label:'Transbordo(%)',data:pct_tr,backgroundColor:'#e07b39',borderRadius:2},{label:'Transb.sem(%)',data:pct_fa,backgroundColor:'#c44f6a',borderRadius:2},{label:'Só humano(%)',data:pct_hu,backgroundColor:'#3266ad',borderRadius:2}]},options:{...def,scales:{x:{stacked:true,ticks:{autoSkip:false}},y:{stacked:true,max:100,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'%'}}}}});
+
+// KPIs visão geral
+document.getElementById('vg-kpis').innerHTML=`
+  <div class="kpi"><p class="kpi-l">Contatos únicos (período)</p><p class="kpi-v">${fmtN(U_TOT.reduce((a,b)=>a+b))}</p></div>
+  <div class="kpi"><p class="kpi-l">Bot resolve acumulado</p><p class="kpi-v g">${fmtN(U_RES.reduce((a,b)=>a+b))}</p></div>
+  <div class="kpi"><p class="kpi-l">Transbordo acumulado</p><p class="kpi-v o">${fmtN(U_TRANSB.reduce((a,b)=>a+b))}</p></div>
+  <div class="kpi"><p class="kpi-l">Só humano acumulado</p><p class="kpi-v b">${fmtN(U_HUM.reduce((a,b)=>a+b))}</p></div>
+  <div class="kpi"><p class="kpi-l">Bot resolve (último mês)</p><p class="kpi-v g">${BOT_TAXA[BOT_TAXA.length-1]}%</p><p class="kpi-s">${MES[MES.length-1]}</p></div>
+  <div class="kpi"><p class="kpi-l">TMR humano (último mês)</p><p class="kpi-v g">${TMR_M[TMR_M.length-1]}s</p><p class="kpi-s">${MES[MES.length-1]}</p></div>
+`;
+
+// Esforço
+new Chart(document.getElementById('es1'),{type:'bar',data:{labels:MES,datasets:[{label:'Bot resolve',data:BOT_RES,backgroundColor:'#3d9970',borderRadius:2},{label:'Bot transb',data:BOT_TR,backgroundColor:'#e07b39',borderRadius:2},{label:'Humano',data:HUM_OP1,backgroundColor:'#3266ad',borderRadius:2}]},options:{...def,scales:{x:{stacked:true,ticks:{autoSkip:false}},y:{stacked:true,ticks:{callback:v=>fmtN(v)}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmtN(ctx.parsed.y)}}}}});
+new Chart(document.getElementById('es2'),{type:'line',data:{labels:MES,datasets:[{label:'Bot resolve',data:BOT_RES,borderColor:'#3d9970',backgroundColor:'rgba(61,153,112,0.07)',fill:true,tension:.4,pointRadius:5},{label:'Bot transb',data:BOT_TR,borderColor:'#e07b39',backgroundColor:'rgba(224,123,57,0.07)',fill:true,tension:.4,pointRadius:5,borderDash:[5,3]},{label:'Humano',data:HUM_OP1,borderColor:'#3266ad',backgroundColor:'rgba(50,102,173,0.07)',fill:true,tension:.4,pointRadius:5}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>fmtN(v)}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmtN(ctx.parsed.y)}}}}});
+document.getElementById('esf-kpis').innerHTML=`
+  <div class="kpi"><p class="kpi-l">Pico de esforço</p><p class="kpi-v o">${fmtN(Math.max(...BOT_RES.map((v,i)=>v+BOT_TR[i]+HUM_OP1[i])))}</p><p class="kpi-s">${MES[BOT_RES.map((v,i)=>v+BOT_TR[i]+HUM_OP1[i]).indexOf(Math.max(...BOT_RES.map((v,i)=>v+BOT_TR[i]+HUM_OP1[i])))]}</p></div>
+  <div class="kpi"><p class="kpi-l">Esforço humano (último mês)</p><p class="kpi-v b">${fmtN(HUM_OP1[HUM_OP1.length-1])}</p></div>
+  <div class="kpi"><p class="kpi-l">Bot resolve (último mês)</p><p class="kpi-v g">${fmtN(BOT_RES[BOT_RES.length-1])}</p></div>
+  <div class="kpi"><p class="kpi-l">Transbordo (último mês)</p><p class="kpi-v">${fmtN(BOT_TR[BOT_TR.length-1])}</p></div>
+`;
+
+// Únicos
+new Chart(document.getElementById('un1'),{type:'bar',data:{labels:MES,datasets:[{label:'Bot resolve',data:U_RES,backgroundColor:'#3d9970',borderRadius:2},{label:'Transbordo',data:U_TRANSB,backgroundColor:'#e07b39',borderRadius:2},{label:'Transb.sem',data:U_FANT,backgroundColor:'#c44f6a',borderRadius:2},{label:'Só humano',data:U_HUM,backgroundColor:'#3266ad',borderRadius:2}]},options:{...def,scales:{x:{stacked:true,ticks:{autoSkip:false}},y:{stacked:true,ticks:{callback:v=>fmtN(v)}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmtN(ctx.parsed.y)}}}}});
+new Chart(document.getElementById('un2'),{type:'line',data:{labels:MES,datasets:[{data:pct_res,borderColor:'#3d9970',backgroundColor:'rgba(61,153,112,0.12)',fill:true,tension:.4,pointRadius:6,pointBackgroundColor:'#3d9970'}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{min:0,max:Math.ceil(Math.max(...pct_res)/10+1)*10,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+'%'}}}}});
+new Chart(document.getElementById('un3'),{type:'bar',data:{labels:MES,datasets:[{data:U_FANT,backgroundColor:'#c44f6a',borderRadius:4}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{beginAtZero:true}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmtN(ctx.parsed.y)+' sessões'}}}}});
+
+// Bot
+new Chart(document.getElementById('bt1'),{type:'line',data:{labels:MES,datasets:[{data:BOT_TAXA,borderColor:'#3d9970',backgroundColor:'rgba(61,153,112,0.12)',fill:true,tension:.4,pointRadius:6,pointBackgroundColor:'#3d9970'}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{min:0,max:80,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+'%'}}}}});
+new Chart(document.getElementById('bt2'),{type:'bar',data:{labels:MES,datasets:[{label:'noTypification(%)',data:NOTIP,backgroundColor:'#e07b39',borderRadius:3},{label:'IASupEnc(%)',data:IAENC,backgroundColor:'#3d9970',borderRadius:3}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'%'}}}}});
+new Chart(document.getElementById('bt3'),{type:'line',data:{labels:MES,datasets:[{data:PR_BOT,borderColor:'#9b6bb5',backgroundColor:'rgba(155,107,181,0.1)',fill:true,tension:.4,pointRadius:5}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+'%'}}}}});
+document.getElementById('bot-kpis').innerHTML=`
+  <div class="kpi"><p class="kpi-l">Sessões bot (período)</p><p class="kpi-v">${fmtN(BOT_SESS.reduce((a,b)=>a+b))}</p></div>
+  <div class="kpi"><p class="kpi-l">Taxa resolução (último mês)</p><p class="kpi-v g">${BOT_TAXA[BOT_TAXA.length-1]}%</p></div>
+  <div class="kpi"><p class="kpi-l">Parou de resp. (último mês)</p><p class="kpi-v g">${PR_BOT[PR_BOT.length-1]}%</p></div>
+  <div class="kpi"><p class="kpi-l">noTypification (último mês)</p><p class="kpi-v r">${NOTIP[NOTIP.length-1]}%</p><p class="kpi-s">⚠ ação técnica</p></div>
+`;
+
+// Humano
+new Chart(document.getElementById('hm1'),{type:'bar',data:{labels:MES,datasets:[{data:HUM_OP1,backgroundColor:'#3266ad',borderRadius:4}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>fmtN(v)}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmtN(ctx.parsed.y)}}}}});
+new Chart(document.getElementById('hm2'),{type:'line',data:{labels:MES,datasets:[{label:'TMR(s)',data:TMR_M,borderColor:'#3266ad',backgroundColor:'rgba(50,102,173,0.07)',fill:true,tension:.4,pointRadius:5},{label:'EspOp(s)',data:ESP_M,borderColor:'#e07b39',backgroundColor:'rgba(224,123,57,0.07)',fill:true,tension:.4,pointRadius:5,borderDash:[5,3]}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'s'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'s'}}}}});
+new Chart(document.getElementById('hm3'),{type:'bar',data:{labels:MES,datasets:[{label:'Atend.real.',data:AR_M,backgroundColor:'#3266ad',borderRadius:2},{label:'Sem final.',data:SF_M,backgroundColor:'#73726c',borderRadius:2},{label:'Parou',data:PR_M,backgroundColor:'#e07b39',borderRadius:2}]},options:{...def,scales:{x:{stacked:true,ticks:{autoSkip:false}},y:{stacked:true,max:100,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'%'}}}}});
+new Chart(document.getElementById('hm4'),{type:'line',data:{labels:MES,datasets:[{label:'Humano(%)',data:PR_M,borderColor:'#3266ad',backgroundColor:'rgba(50,102,173,0.07)',fill:true,tension:.4,pointRadius:5},{label:'Bot(%)',data:PR_BOT,borderColor:'#9b6bb5',backgroundColor:'rgba(155,107,181,0.07)',fill:true,tension:.4,pointRadius:5,borderDash:[5,3]}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'%'}}}}});
+document.getElementById('hum-kpis').innerHTML=`
+  <div class="kpi"><p class="kpi-l">Sessões humanas (período)</p><p class="kpi-v">${fmtN(HUM_OP1.reduce((a,b)=>a+b))}</p></div>
+  <div class="kpi"><p class="kpi-l">TMR (último mês)</p><p class="kpi-v g">${TMR_M[TMR_M.length-1]}s</p></div>
+  <div class="kpi"><p class="kpi-l">Espera operador (último mês)</p><p class="kpi-v g">${ESP_M[ESP_M.length-1]}s</p></div>
+  <div class="kpi"><p class="kpi-l">Atend. realizado (último mês)</p><p class="kpi-v g">${AR_M[AR_M.length-1]}%</p></div>
+  <div class="kpi"><p class="kpi-l">Parou de resp. (último mês)</p><p class="kpi-v">${PR_M[PR_M.length-1]}%</p></div>
+  <div class="kpi"><p class="kpi-l">Duração conv. (último mês)</p><p class="kpi-v">${DUR_M[DUR_M.length-1]}min</p></div>
+`;
+
+// ── ATENDENTE ────────────────────────────────────────────────────────────
+// Popula select
+const sel = document.getElementById('op-sel');
+OP_FULL.forEach(op=>{ const o=document.createElement('option'); o.textContent=op; sel.appendChild(o); });
+
+// KPIs comparativo
+document.getElementById('comp-kpis').innerHTML=`
+  <div class="kpi"><p class="kpi-l">Mais sessões</p><p class="kpi-v b">${OPS[OP_FULL.indexOf(OP_FULL.reduce((a,b)=>DATA[a].s>DATA[b].s?a:b))]}</p><p class="kpi-s">${fmtN(Math.max(...OP_FULL.map(o=>DATA[o].s)))}</p></div>
+  <div class="kpi"><p class="kpi-l">Menor TMR</p><p class="kpi-v g">${OPS[OP_FULL.indexOf(OP_FULL.reduce((a,b)=>DATA[a].tmr<DATA[b].tmr?a:b))]}</p><p class="kpi-s">${Math.min(...OP_FULL.map(o=>DATA[o].tmr))}s</p></div>
+  <div class="kpi"><p class="kpi-l">Maior TMR</p><p class="kpi-v r">${OPS[OP_FULL.indexOf(OP_FULL.reduce((a,b)=>DATA[a].tmr>DATA[b].tmr?a:b))]}</p><p class="kpi-s">${Math.max(...OP_FULL.map(o=>DATA[o].tmr))}s</p></div>
+  <div class="kpi"><p class="kpi-l">Melhor atend. real.</p><p class="kpi-v g">${OPS[OP_FULL.indexOf(OP_FULL.reduce((a,b)=>DATA[a].ar>DATA[b].ar?a:b))]}</p><p class="kpi-s">${Math.max(...OP_FULL.map(o=>DATA[o].ar))}%</p></div>
+  <div class="kpi"><p class="kpi-l">Maior abandono</p><p class="kpi-v r">${OPS[OP_FULL.indexOf(OP_FULL.reduce((a,b)=>DATA[a].pr>DATA[b].pr?a:b))]}</p><p class="kpi-s">${Math.max(...OP_FULL.map(o=>DATA[o].pr))}%</p></div>
+  <div class="kpi"><p class="kpi-l">Maior sem finaliz.</p><p class="kpi-v o">${OPS[OP_FULL.indexOf(OP_FULL.reduce((a,b)=>DATA[a].sf>DATA[b].sf?a:b))]}</p><p class="kpi-s">${Math.max(...OP_FULL.map(o=>DATA[o].sf))}%</p></div>
+`;
+
+const tmrs=OP_FULL.map(o=>DATA[o].tmr), esps=OP_FULL.map(o=>DATA[o].esp);
+new Chart(document.getElementById('oc1'),{type:'bar',data:{labels:OPS,datasets:[{data:OP_FULL.map(o=>DATA[o].s),backgroundColor:COLS,borderRadius:4}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>fmtN(v)}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmtN(ctx.parsed.y)+' sessões'}}}}});
+new Chart(document.getElementById('oc2'),{type:'bar',data:{labels:OPS,datasets:[{data:tmrs,backgroundColor:tmrs.map(v=>v>130?'#c44f6a':v>95?'#e07b39':'#3d9970'),borderRadius:4}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'s'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+'s'}}}}});
+new Chart(document.getElementById('oc3'),{type:'bar',data:{labels:OPS,datasets:[{data:esps,backgroundColor:esps.map(v=>v>100?'#c44f6a':v>70?'#e07b39':'#3d9970'),borderRadius:4}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'s'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+'s'}}}}});
+new Chart(document.getElementById('oc4'),{type:'bar',data:{labels:OPS,datasets:[{data:OP_FULL.map(o=>DATA[o].dur),backgroundColor:COLS,borderRadius:4}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'min'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+'min'}}}}});
+new Chart(document.getElementById('oc5'),{type:'bar',data:{labels:OPS,datasets:[{label:'Atend.real.',data:OP_FULL.map(o=>DATA[o].ar),backgroundColor:'#3266ad',borderRadius:2},{label:'Sem final.',data:OP_FULL.map(o=>DATA[o].sf),backgroundColor:'#73726c',borderRadius:2},{label:'Parou',data:OP_FULL.map(o=>DATA[o].pr),backgroundColor:'#e07b39',borderRadius:2}]},options:{...def,scales:{x:{stacked:true,ticks:{autoSkip:false}},y:{stacked:true,max:100,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'%'}}}}});
+new Chart(document.getElementById('oc6'),{type:'line',data:{labels:MES,datasets:OP_FULL.map((o,i)=>({label:OPS[i],data:DATA[o].mes,borderColor:COLS[i],backgroundColor:'transparent',tension:.4,pointRadius:4,borderWidth:2}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11},padding:10}}},scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>fmtN(v)}}}}});
+new Chart(document.getElementById('og1'),{type:'bar',data:{labels:OPS,datasets:[{label:'Transbordo bot',data:OP_FULL.map(o=>DATA[o].transb),backgroundColor:'#9b6bb5',borderRadius:2},{label:'Só humano',data:OP_FULL.map(o=>DATA[o].sh),backgroundColor:'#3266ad',borderRadius:2}]},options:{...def,scales:{x:{stacked:true,ticks:{autoSkip:false}},y:{stacked:true,max:100,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'%'}}}}});
+
+// ── INDIVIDUAL ────────────────────────────────────────────────────────────
+let indCharts={};
+function renderInd(){
+  Object.values(indCharts).forEach(c=>c.destroy()); indCharts={};
+  const op=document.getElementById('op-sel').value, d=DATA[op], name=op.split(' ')[0];
+  const tC=d.tmr>130?'r':d.tmr>95?'o':'', prC=d.pr>15?'r':d.pr>10?'o':'', arC=d.ar>50?'g':'', sfC=d.sf>25?'o':'', eC=d.esp>100?'r':d.esp>70?'o':'';
+  document.getElementById('ind-content').innerHTML=`
+    <div class="kpis">
+      <div class="kpi"><p class="kpi-l">Sessões (período)</p><p class="kpi-v">${fmtN(d.s)}</p></div>
+      <div class="kpi"><p class="kpi-l">TMR mediano</p><p class="kpi-v ${tC}">${d.tmr}s</p></div>
+      <div class="kpi"><p class="kpi-l">Espera operador</p><p class="kpi-v ${eC}">${d.esp}s</p></div>
+      <div class="kpi"><p class="kpi-l">Duração conversa</p><p class="kpi-v">${d.dur}min</p></div>
+      <div class="kpi"><p class="kpi-l">Atend. realizado</p><p class="kpi-v ${arC}">${d.ar}%</p></div>
+      <div class="kpi"><p class="kpi-l">Parou de resp.</p><p class="kpi-v ${prC}">${d.pr}%</p></div>
+      <div class="kpi"><p class="kpi-l">Sem finalização</p><p class="kpi-v ${sfC}">${d.sf}%</p></div>
+      <div class="kpi"><p class="kpi-l">Transferências</p><p class="kpi-v">${fmtN(d.tr)}</p></div>
+    </div>
+    <div class="cw"><p class="chart-title">Sessões por mês — ${name}</p><div class="chart-inner" style="height:190px;"><canvas id="i1"></canvas></div></div>
+    <div class="cw"><p class="chart-title">TMR mediano por mês (s) — ${name}</p><div class="chart-inner" style="height:190px;"><canvas id="i2"></canvas></div></div>
+    <div class="cw">
+      <p class="chart-title">Atend. realizado vs Parou de responder (%) — ${name}</p>
+      <div class="leg"><span><span class="lsq" style="background:#3266ad"></span>Atend. realizado</span><span><span class="lsq" style="background:#e07b39"></span>Parou de responder</span></div>
+      <div class="chart-inner" style="height:190px;"><canvas id="i3"></canvas></div>
+    </div>
+  `;
+  indCharts.i1=new Chart(document.getElementById('i1'),{type:'bar',data:{labels:MES,datasets:[{data:d.mes,backgroundColor:'#3266ad',borderRadius:4}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{beginAtZero:true}}}});
+  indCharts.i2=new Chart(document.getElementById('i2'),{type:'line',data:{labels:MES,datasets:[{data:d.tmrM,borderColor:'#3266ad',backgroundColor:'rgba(50,102,173,0.08)',fill:true,tension:.4,pointRadius:5}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'s'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+'s'}}}}});
+  indCharts.i3=new Chart(document.getElementById('i3'),{type:'line',data:{labels:MES,datasets:[{label:'Atend.(%)',data:d.arM,borderColor:'#3266ad',fill:false,tension:.4,pointRadius:5},{label:'Parou(%)',data:d.prM,borderColor:'#e07b39',fill:false,tension:.4,pointRadius:5,borderDash:[5,3]}]},options:{...def,scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.parsed.y+'%'}}}}});
+}
+renderInd();
+
+// ── NAV ────────────────────────────────────────────────────────────────────
+function show(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  document.getElementById('p-'+id).classList.add('on');
+  event.target.classList.add('on');
+}
+function showOp(id){
+  ['comp','ind','orig'].forEach(s=>{
+    document.getElementById('op-'+s).classList.remove('on');
+    document.getElementById('btn-'+s).classList.remove('on');
+  });
+  document.getElementById('op-'+id).classList.add('on');
+  document.getElementById('btn-'+id).classList.add('on');
+}
+</script>
+</body>
+</html>
